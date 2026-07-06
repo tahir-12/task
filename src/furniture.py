@@ -69,6 +69,46 @@ def aggregate_inventory(per_frame_counts: list[dict[str, int]]) -> dict[str, int
     return dict(sorted(inventory.items()))
 
 
+def _mask_iou(a: np.ndarray, b: np.ndarray) -> float:
+    """IoU of two boolean masks (same shape)."""
+    intersection = np.logical_and(a, b).sum()
+    if intersection == 0:
+        return 0.0
+    union = np.logical_or(a, b).sum()
+    return float(intersection / union)
+
+
+def nms(
+    instances: list[FurnitureInstance],
+    masks: list[np.ndarray],
+    iou_threshold: float,
+    stride: int = 1,
+) -> tuple[list[FurnitureInstance], list[np.ndarray]]:
+    """Greedy cross-label non-maximum suppression on instance masks.
+
+    The concept vocabulary overlaps (an armchair also matches 'chair'), so the
+    same physical object can be returned once per prompt. Instances are visited
+    in descending confidence; any instance whose mask overlaps an already-kept
+    mask above ``iou_threshold`` is suppressed — regardless of label — keeping
+    the description SAM 3 was most confident about. ``iou_threshold <= 0``
+    disables suppression. Masks are compared at ``stride`` subsampling for speed.
+
+    Returns the survivors in their original order.
+    """
+    if iou_threshold <= 0 or len(instances) <= 1:
+        return instances, masks
+    small = [m[::stride, ::stride] for m in masks]
+    by_confidence = sorted(
+        range(len(instances)), key=lambda i: instances[i].confidence, reverse=True
+    )
+    kept: list[int] = []
+    for i in by_confidence:
+        if all(_mask_iou(small[i], small[j]) < iou_threshold for j in kept):
+            kept.append(i)
+    kept.sort()
+    return [instances[i] for i in kept], [masks[i] for i in kept]
+
+
 def _label_color(label: str) -> tuple[int, int, int]:
     """Deterministic, distinct-ish BGR color per label (no RNG)."""
     hue = int(sum(label.encode()) * 37 % 180)
@@ -201,4 +241,12 @@ class FurnitureSegmenter:
                     )
                 )
                 masks.append(mask)
+        # Cross-label NMS: related prompts (chair/armchair, pillow/cushion) can
+        # return the same object once per concept — keep the most confident.
+        before = len(instances)
+        instances, masks = nms(
+            instances, masks, self.cfg.sam3_nms_iou, self.cfg.sam3_nms_stride
+        )
+        if len(instances) < before:
+            logger.debug("NMS suppressed %d duplicate instances", before - len(instances))
         return instances, masks

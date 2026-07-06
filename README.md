@@ -44,8 +44,9 @@ python3 -m src.main --video path/to/video.mp4 --output output/myclip --method cl
 # With the object-recognition bonus and a markdown report
 python3 -m src.main --video path/to/video.mp4 --output output/myclip --detect --markdown
 
-# Convention used for the committed results: group outputs by video name
-python3 -m src.main --video house.mp4 --output output/house/phash --detect
+# Convention used for the committed results: input clips live in test_videos/,
+# outputs are grouped by video name
+python3 -m src.main --video test_videos/house.mp4 --output output/house/phash --detect
 ```
 
 Useful flags: `--sample-fps`, `--novelty-hamming` (override key thresholds),
@@ -167,6 +168,12 @@ masks and scores. The report gains:
   single frame (a conservative lower bound that avoids double-counting the same
   sofa across frames).
 
+The vocabulary spans 44 concepts (furniture, soft furnishings like pillows and
+cushions, appliances, bathroom fixtures, decor). Because related concepts
+overlap (an armchair also matches "chair"), instances go through **cross-label
+non-maximum suppression** (`sam3_nms_iou=0.5`, greedy by confidence on mask IoU)
+so each physical object is reported once, under its most confident label.
+
 Requirements (both one-time):
 1. Accept the license at https://huggingface.co/facebook/sam3 and log in
    (`hf auth login`) — the weights are gated (~3.4 GB, cached after first run).
@@ -175,7 +182,7 @@ Requirements (both one-time):
    and runs are prefixed with `PYTHONPATH=.sam3-libs`:
 
 ```bash
-PYTHONPATH=.sam3-libs python3 -m src.main --video house.mp4 \
+PYTHONPATH=.sam3-libs python3 -m src.main --video test_videos/house.mp4 \
     --output output/house --method clip --furniture
 ```
 

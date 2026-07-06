@@ -48,20 +48,47 @@
         "sofa",
         "armchair",
         "chair",
-        "table",
+        "stool",
+        "bench",
+        "ottoman",
         "bed",
+        "pillow",
+        "cushion",
+        "blanket",
+        "table",
+        "desk",
+        "nightstand",
+        "dresser",
         "wardrobe",
         "cabinet",
+        "bookshelf",
+        "shelf",
+        "kitchen island",
         "lamp",
         "chandelier",
         "mirror",
         "rug",
         "curtain",
+        "painting",
+        "vase",
+        "clock",
+        "candle",
         "potted plant",
-        "stool",
         "television",
         "refrigerator",
-        "kitchen island"
+        "oven",
+        "stove",
+        "microwave",
+        "dishwasher",
+        "washing machine",
+        "fireplace",
+        "fan",
+        "air conditioner",
+        "sink",
+        "toilet",
+        "bathtub",
+        "shower",
+        "towel"
       ],
       "jpeg_quality": 95,
       "seed": 0
@@ -82,31 +109,69 @@
       "sofa",
       "armchair",
       "chair",
-      "table",
+      "stool",
+      "bench",
+      "ottoman",
       "bed",
+      "pillow",
+      "cushion",
+      "blanket",
+      "table",
+      "desk",
+      "nightstand",
+      "dresser",
       "wardrobe",
       "cabinet",
+      "bookshelf",
+      "shelf",
+      "kitchen island",
       "lamp",
       "chandelier",
       "mirror",
       "rug",
       "curtain",
+      "painting",
+      "vase",
+      "clock",
+      "candle",
       "potted plant",
-      "stool",
       "television",
       "refrigerator",
-      "kitchen island"
+      "oven",
+      "stove",
+      "microwave",
+      "dishwasher",
+      "washing machine",
+      "fireplace",
+      "fan",
+      "air conditioner",
+      "sink",
+      "toilet",
+      "bathtub",
+      "shower",
+      "towel"
     ],
     "aggregation": "per label, max instance count seen in any single frame (conservative lower bound; avoids double-counting items visible in several frames)",
     "items": {
       "bed": 3,
+      "blanket": 3,
+      "bookshelf": 3,
       "cabinet": 5,
+      "clock": 1,
       "curtain": 2,
+      "cushion": 15,
+      "dresser": 2,
+      "fan": 2,
       "lamp": 3,
       "mirror": 1,
+      "nightstand": 2,
+      "painting": 6,
+      "pillow": 14,
       "refrigerator": 1,
+      "shelf": 4,
       "sofa": 1,
       "table": 1,
+      "vase": 2,
       "wardrobe": 1
     }
   },
@@ -124,7 +189,12 @@
       "annotated_frame": "annotated_frames/frame_001_0m00s.jpg",
       "furniture": {
         "bed": 1,
-        "curtain": 1
+        "blanket": 1,
+        "bookshelf": 2,
+        "curtain": 1,
+        "cushion": 1,
+        "pillow": 1,
+        "shelf": 2
       },
       "furniture_frame": "furniture_frames/frame_001_0m00s.jpg"
     },
@@ -141,9 +211,18 @@
       "annotated_frame": "annotated_frames/frame_002_0m05s.jpg",
       "furniture": {
         "bed": 1,
+        "blanket": 1,
+        "bookshelf": 3,
         "cabinet": 3,
+        "clock": 1,
         "curtain": 1,
+        "cushion": 6,
+        "dresser": 1,
         "lamp": 1,
+        "nightstand": 1,
+        "pillow": 6,
+        "shelf": 2,
+        "vase": 1,
         "wardrobe": 1
       },
       "furniture_frame": "furniture_frames/frame_002_0m05s.jpg"
@@ -161,9 +240,17 @@
       "annotated_frame": "annotated_frames/frame_003_0m06s.jpg",
       "furniture": {
         "bed": 1,
+        "blanket": 1,
         "cabinet": 5,
         "curtain": 1,
+        "cushion": 6,
+        "dresser": 1,
         "lamp": 1,
+        "nightstand": 1,
+        "painting": 1,
+        "pillow": 6,
+        "shelf": 1,
+        "vase": 1,
         "wardrobe": 1
       },
       "furniture_frame": "furniture_frames/frame_003_0m06s.jpg"
@@ -181,9 +268,17 @@
       "annotated_frame": "annotated_frames/frame_004_0m06s.jpg",
       "furniture": {
         "bed": 1,
+        "blanket": 1,
         "cabinet": 4,
         "curtain": 2,
+        "cushion": 7,
+        "dresser": 1,
         "lamp": 1,
+        "nightstand": 1,
+        "painting": 1,
+        "pillow": 5,
+        "shelf": 1,
+        "vase": 1,
         "wardrobe": 1
       },
       "furniture_frame": "furniture_frames/frame_004_0m06s.jpg"
@@ -201,9 +296,18 @@
       "annotated_frame": "annotated_frames/frame_005_0m07s.jpg",
       "furniture": {
         "bed": 1,
+        "blanket": 1,
+        "bookshelf": 1,
         "cabinet": 2,
         "curtain": 2,
-        "lamp": 1
+        "cushion": 6,
+        "dresser": 1,
+        "lamp": 1,
+        "nightstand": 1,
+        "painting": 1,
+        "pillow": 5,
+        "shelf": 1,
+        "vase": 1
       },
       "furniture_frame": "furniture_frames/frame_005_0m07s.jpg"
     },
@@ -221,9 +325,16 @@
       "annotated_frame": "annotated_frames/frame_006_0m07s.jpg",
       "furniture": {
         "bed": 1,
+        "blanket": 1,
         "curtain": 2,
+        "cushion": 7,
+        "dresser": 1,
         "lamp": 1,
-        "refrigerator": 1
+        "nightstand": 1,
+        "painting": 1,
+        "pillow": 5,
+        "refrigerator": 1,
+        "vase": 1
       },
       "furniture_frame": "furniture_frames/frame_006_0m07s.jpg"
     },
@@ -241,9 +352,16 @@
       "annotated_frame": "annotated_frames/frame_007_0m08s.jpg",
       "furniture": {
         "bed": 1,
+        "blanket": 1,
         "curtain": 2,
+        "cushion": 7,
+        "dresser": 1,
         "lamp": 1,
-        "table": 1
+        "nightstand": 1,
+        "painting": 1,
+        "pillow": 6,
+        "table": 1,
+        "vase": 1
       },
       "furniture_frame": "furniture_frames/frame_007_0m08s.jpg"
     },
@@ -260,10 +378,16 @@
       "annotated_frame": "annotated_frames/frame_008_0m10s.jpg",
       "furniture": {
         "bed": 2,
+        "blanket": 1,
         "curtain": 2,
+        "cushion": 4,
         "lamp": 1,
+        "nightstand": 1,
+        "painting": 1,
+        "pillow": 3,
         "sofa": 1,
-        "table": 1
+        "table": 1,
+        "vase": 1
       },
       "furniture_frame": "furniture_frames/frame_008_0m10s.jpg"
     },
@@ -278,7 +402,11 @@
       "annotated_frame": "annotated_frames/frame_009_0m10s.jpg",
       "furniture": {
         "curtain": 2,
+        "cushion": 3,
         "lamp": 1,
+        "nightstand": 1,
+        "painting": 1,
+        "pillow": 1,
         "sofa": 1,
         "table": 1
       },
@@ -294,8 +422,11 @@
       "detected_objects": [],
       "annotated_frame": "annotated_frames/frame_010_0m11s.jpg",
       "furniture": {
+        "blanket": 1,
+        "bookshelf": 1,
         "cabinet": 4,
-        "curtain": 1
+        "curtain": 1,
+        "shelf": 4
       },
       "furniture_frame": "furniture_frames/frame_010_0m11s.jpg"
     },
@@ -309,8 +440,12 @@
       "detected_objects": [],
       "annotated_frame": "annotated_frames/frame_011_0m14s.jpg",
       "furniture": {
+        "bookshelf": 1,
         "cabinet": 4,
-        "curtain": 1
+        "curtain": 1,
+        "cushion": 1,
+        "pillow": 2,
+        "shelf": 4
       },
       "furniture_frame": "furniture_frames/frame_011_0m14s.jpg"
     },
@@ -327,9 +462,17 @@
       "annotated_frame": "annotated_frames/frame_012_0m16s.jpg",
       "furniture": {
         "bed": 2,
+        "blanket": 3,
         "curtain": 1,
+        "cushion": 12,
+        "dresser": 2,
+        "fan": 2,
         "lamp": 3,
-        "mirror": 1
+        "mirror": 1,
+        "nightstand": 2,
+        "painting": 5,
+        "pillow": 12,
+        "vase": 2
       },
       "furniture_frame": "furniture_frames/frame_012_0m16s.jpg"
     },
@@ -346,9 +489,16 @@
       "annotated_frame": "annotated_frames/frame_013_0m18s.jpg",
       "furniture": {
         "bed": 3,
+        "blanket": 2,
         "curtain": 1,
+        "cushion": 11,
+        "dresser": 2,
         "lamp": 3,
-        "mirror": 1
+        "mirror": 1,
+        "nightstand": 2,
+        "painting": 6,
+        "pillow": 11,
+        "vase": 2
       },
       "furniture_frame": "furniture_frames/frame_013_0m18s.jpg"
     },
@@ -365,9 +515,16 @@
       "annotated_frame": "annotated_frames/frame_014_0m18s.jpg",
       "furniture": {
         "bed": 3,
+        "blanket": 3,
         "curtain": 1,
+        "cushion": 10,
+        "dresser": 2,
         "lamp": 3,
-        "mirror": 1
+        "mirror": 1,
+        "nightstand": 2,
+        "painting": 5,
+        "pillow": 10,
+        "vase": 2
       },
       "furniture_frame": "furniture_frames/frame_014_0m18s.jpg"
     },
@@ -384,9 +541,16 @@
       "annotated_frame": "annotated_frames/frame_015_0m19s.jpg",
       "furniture": {
         "bed": 3,
+        "blanket": 3,
         "curtain": 1,
+        "cushion": 9,
+        "dresser": 2,
         "lamp": 3,
-        "mirror": 1
+        "mirror": 1,
+        "nightstand": 2,
+        "painting": 5,
+        "pillow": 9,
+        "vase": 2
       },
       "furniture_frame": "furniture_frames/frame_015_0m19s.jpg"
     },
@@ -403,9 +567,16 @@
       "annotated_frame": "annotated_frames/frame_016_0m20s.jpg",
       "furniture": {
         "bed": 2,
+        "blanket": 1,
         "cabinet": 1,
+        "clock": 1,
+        "cushion": 15,
+        "dresser": 2,
         "lamp": 3,
         "mirror": 1,
+        "nightstand": 1,
+        "painting": 4,
+        "pillow": 14,
         "wardrobe": 1
       },
       "furniture_frame": "furniture_frames/frame_016_0m20s.jpg"

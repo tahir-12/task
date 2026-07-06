@@ -161,29 +161,78 @@ class Config:
     """Score threshold for SAM 3 concept instances; 0.5 keeps confident furniture
     hits while dropping speculative masks."""
 
+    sam3_nms_iou: float = 0.5
+    """Cross-label mask-IoU threshold for non-maximum suppression of SAM 3
+    instances. The vocabulary contains related concepts (an armchair also matches
+    'chair', a cushion also matches 'pillow'), so the same physical object can be
+    segmented once per concept; NMS keeps only the highest-confidence instance
+    among masks overlapping above this IoU. 0 disables NMS."""
+
+    sam3_nms_stride: int = 4
+    """Masks are downsampled by this stride before IoU computation — pairwise
+    mask IoU on full 4K masks is needlessly expensive and the stride does not
+    change which overlaps exceed the threshold in practice."""
+
     furniture_vocab: tuple[str, ...] = (
+        # seating
         "sofa",
         "armchair",
         "chair",
-        "table",
+        "stool",
+        "bench",
+        "ottoman",
+        # bed & soft furnishings
         "bed",
+        "pillow",
+        "cushion",
+        "blanket",
+        # tables & storage
+        "table",
+        "desk",
+        "nightstand",
+        "dresser",
         "wardrobe",
         "cabinet",
+        "bookshelf",
+        "shelf",
+        "kitchen island",
+        # lighting
         "lamp",
         "chandelier",
+        # decor
         "mirror",
         "rug",
         "curtain",
+        "painting",
+        "vase",
+        "clock",
+        "candle",
         "potted plant",
-        "stool",
+        # appliances & fixtures
         "television",
         "refrigerator",
-        "kitchen island",
+        "oven",
+        "stove",
+        "microwave",
+        "dishwasher",
+        "washing machine",
+        "fireplace",
+        "fan",
+        "air conditioner",
+        # bathroom
+        "sink",
+        "toilet",
+        "bathtub",
+        "shower",
+        "towel",
     )
     """Concept prompts segmented per frame. SAM 3 finds *all instances* of each
-    simple noun phrase; the list covers common indoor furniture and is
-    deliberately explicit rather than the umbrella word 'furniture' (concrete
-    concepts segment far more reliably)."""
+    simple noun phrase; the list covers furniture, soft furnishings, appliances,
+    fixtures and decor, and is deliberately explicit rather than the umbrella
+    word 'furniture' (concrete concepts segment far more reliably). Two caveats:
+    cost scales linearly (one forward pass per prompt per selected frame), and
+    related concepts can overlap (an armchair may also count under 'chair'), so
+    inventory counts are per-concept, not mutually exclusive."""
 
     # --- Output -------------------------------------------------------------
     jpeg_quality: int = 95

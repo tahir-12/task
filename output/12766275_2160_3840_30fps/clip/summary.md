@@ -1,6 +1,6 @@
 # Deduplication summary
 
-- **Video:** `12766275_2160_3840_30fps.mp4` (2160x3840, portrait, 30.0 fps, 4.133 s, 124 frames)
+- **Video:** `test_videos/12766275_2160_3840_30fps.mp4` (2160x3840, portrait, 30.0 fps, 4.133 s, 124 frames)
 - **Frames analyzed:** 13 (sampled at 2.0 fps, stride 10)
 - **Frames selected:** 1
 - **Method:** anchor-based scene dedup; CLIP (ViT-B/32) embedding cosine similarity vs the last kept keyframe, with a cheap pHash gate, a luminance quality gate, and sharpest-in-window frame selection
