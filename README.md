@@ -233,15 +233,10 @@ each `summary.json` self-describes the run that produced it.
   since we compare to the last anchor, not all past keyframes.
 - Timestamps are accurate to the sample spacing (~0.5 s), not sub-frame.
 
-## Tests
+## Determinism
 
-```bash
-python3 -m pytest -q      # 17 tests: pure selector logic, descriptors, edge cases
-```
-
-The selection engine is tested with a trivial stub backend (no video/network), and
-descriptors on tiny synthetic images. The pipeline is deterministic — re-running
-produces byte-identical output.
+The pipeline is deterministic — re-running on the same video and config produces
+byte-identical output.
 
 ## Layout
 
