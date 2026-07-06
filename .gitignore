@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Model weights (downloaded on first --detect run, not source)
+*.pt
+*.onnx
+
+# Provided input videos (given by the reviewer; not our source — keep repo light)
+*.mp4
+
+# NOTE: output/ is intentionally NOT ignored — the generated selected_frames/
+# and summary.json are a required deliverable and are committed to the repo.

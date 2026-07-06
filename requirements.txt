@@ -1,0 +1,13 @@
+# Core dependencies for the deduplication pipeline (default --method phash).
+# Pinned to versions verified on the development machine (Python 3.10).
+numpy==1.26.4
+opencv-python==4.11.0.86
+
+# Optional extras — only needed for the non-default features:
+#   --method clip   (semantic similarity backend)
+#   --detect        (YOLO object-recognition bonus)
+# The core pipeline runs without these installed.
+#
+# torch==2.10.0
+# sentence-transformers==5.5.1   # CLIP backend (--method clip)
+# ultralytics==8.3.249           # YOLO detector (--detect)

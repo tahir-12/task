@@ -1,0 +1,15 @@
+# Deduplication summary
+
+- **Video:** `12766275_2160_3840_30fps.mp4` (2160x3840, portrait, 30.0 fps, 4.133 s, 124 frames)
+- **Frames analyzed:** 13 (sampled at 2.0 fps, stride 10)
+- **Frames selected:** 1
+- **Method:** anchor-based scene dedup; CLIP (ViT-B/32) embedding cosine similarity vs the last kept keyframe, with a cheap pHash gate, a luminance quality gate, and sharpest-in-window frame selection
+- **Selection rule:** keep a frame when it differs enough from the last kept keyframe (drift) OR jumps abruptly from the previous frame (hard cut), debounced by a minimum scene gap; the sharpest well-exposed frame in the recent window is written
+
+Sampled the video at ~2.0 fps and compared each frame to the last kept keyframe using anchor-based scene dedup; CLIP (ViT-B/32) embedding cosine similarity vs the last kept keyframe, with a cheap pHash gate, a luminance quality gate, and sharpest-in-window frame selection. Small camera movement leaves the anchor comparison below threshold and is discarded as a near-duplicate, while genuine scene changes accumulate (slow pan) or jump (hard cut) past threshold and start a new keyframe. This reduced the portrait clip to 1 representative frame(s).
+
+## Selected frames
+
+| # | file | timestamp | reason | objects |
+| - | ---- | --------- | ------ | ------- |
+| 1 | frame_001.jpg | 00:00:00 | first_frame | chair, couch |

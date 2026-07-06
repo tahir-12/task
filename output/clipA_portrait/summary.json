@@ -1,0 +1,95 @@
+{
+  "video": {
+    "path": "12766275_2160_3840_30fps.mp4",
+    "resolution": "2160x3840",
+    "orientation": "portrait",
+    "fps": 30.0,
+    "duration_sec": 4.133,
+    "total_frames": 124
+  },
+  "sampling": {
+    "sample_fps": 2.0,
+    "stride": 10,
+    "frames_analyzed": 13,
+    "proxy_long_edge": 256
+  },
+  "dedup": {
+    "method": "anchor-based scene dedup; 64-bit DCT pHash Hamming + HSV(H,S) histogram vs the last kept keyframe, with a hard-cut neighbour term, a luminance quality gate, and sharpest-in-window frame selection",
+    "method_key": "phash",
+    "selection_rule": "keep a frame when it differs enough from the last kept keyframe (drift) OR jumps abruptly from the previous frame (hard cut), debounced by a minimum scene gap; the sharpest well-exposed frame in the recent window is written",
+    "thresholds": {
+      "sample_fps": 2.0,
+      "min_samples": 12,
+      "proxy_long_edge": 256,
+      "phash_dct_size": 32,
+      "phash_low_freq": 8,
+      "novelty_hamming": 22,
+      "hardcut_hamming": 26,
+      "hist_corr_same": 0.7,
+      "min_scene_gap_sec": 0.5,
+      "blur_min_laplacian_var": 100.0,
+      "luma_min": 15.0,
+      "luma_max": 245.0,
+      "sharpness_window": 3,
+      "clip_keep_cosine": 0.94,
+      "clip_hardcut_cosine": 0.82,
+      "clip_model": "clip-ViT-B-32",
+      "detect_model": "yolov8n.pt",
+      "detect_conf": 0.35,
+      "detect_imgsz": 640,
+      "jpeg_quality": 95,
+      "seed": 0
+    },
+    "frames_analyzed": 13,
+    "frames_selected": 3,
+    "explanation": "Sampled the video at ~2.0 fps and compared each frame to the last kept keyframe using anchor-based scene dedup; 64-bit DCT pHash Hamming + HSV(H,S) histogram vs the last kept keyframe, with a hard-cut neighbour term, a luminance quality gate, and sharpest-in-window frame selection. Small camera movement leaves the anchor comparison below threshold and is discarded as a near-duplicate, while genuine scene changes accumulate (slow pan) or jump (hard cut) past threshold and start a new keyframe. This reduced the portrait clip to 3 representative frame(s)."
+  },
+  "detection": {
+    "enabled": true,
+    "model": "yolov8n.pt",
+    "conf": 0.35
+  },
+  "frames": [
+    {
+      "frame": "frame_001.jpg",
+      "source_frame_index": 0,
+      "timestamp": "00:00:00",
+      "reason": "first_frame",
+      "distance_to_anchor": null,
+      "sharpness": 588.62,
+      "detected_objects": [
+        "chair",
+        "couch"
+      ],
+      "annotated_frame": "annotated_frames/frame_001.jpg"
+    },
+    {
+      "frame": "frame_002.jpg",
+      "source_frame_index": 70,
+      "timestamp": "00:00:02",
+      "reason": "novelty",
+      "distance_to_anchor": 20.0,
+      "sharpness": 593.24,
+      "detected_objects": [
+        "chair",
+        "couch",
+        "dining table"
+      ],
+      "annotated_frame": "annotated_frames/frame_002.jpg"
+    },
+    {
+      "frame": "frame_003.jpg",
+      "source_frame_index": 120,
+      "timestamp": "00:00:04",
+      "reason": "novelty",
+      "distance_to_anchor": 26.0,
+      "sharpness": 609.74,
+      "detected_objects": [
+        "chair",
+        "couch",
+        "dining table"
+      ],
+      "annotated_frame": "annotated_frames/frame_003.jpg"
+    }
+  ]
+}
