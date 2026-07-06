@@ -22,10 +22,10 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Optional extras (uncomment in `requirements.txt`) enable the two non-default
-features — `--method clip` (semantic dedup) needs `torch` + `sentence-transformers`,
-and `--detect` (object recognition) needs `ultralytics`. The core pipeline runs
-without them.
+The install includes the extras for the two non-default features — `--method clip`
+(semantic dedup) needs `torch` + `sentence-transformers`, and `--detect` (object
+recognition) needs `ultralytics`. If you only want the minimal core pipeline,
+comment those three lines out in `requirements.txt` before installing.
 
 > Note: the commands below use `python3` (this machine has no `python` alias).
 
@@ -55,6 +55,8 @@ Useful flags: `--sample-fps`, `--novelty-hamming` (override key thresholds),
 ---
 
 ## Approach
+
+> Prefer diagrams? [`pipeline.md`](pipeline.md) walks through every stage visually.
 
 The pipeline is a streaming, O(1)-memory pass (never loads the whole video):
 
