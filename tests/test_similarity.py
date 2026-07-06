@@ -58,6 +58,51 @@ def test_phash_backend_novelty_and_hardcut():
     assert is_new
 
 
+def test_imagehash_backend_matches_phash_semantics():
+    pytest.importorskip("imagehash")
+    from src.similarity import ImageHashBackend
+
+    backend = ImageHashBackend(CFG)
+    red, blue = solid((0, 0, 255)), solid((255, 0, 0))
+    r_red, r_red2, r_blue = backend.encode(red), backend.encode(red), backend.encode(blue)
+    is_new, dist = backend.novelty(r_red, r_red2)
+    assert not is_new and dist == 0.0  # identical -> zero Hamming
+    is_new, _ = backend.novelty(r_blue, r_red)
+    assert is_new  # colour change -> novel via histogram term
+    assert not backend.hardcut(r_red, r_red2)
+
+
+def _textured(seed, size=256):
+    rng = np.random.RandomState(seed)
+    return rng.randint(0, 256, (size, size, 3), np.uint8)
+
+
+def test_orb_backend_same_vs_different():
+    from src.similarity import OrbBackend
+
+    backend = OrbBackend(CFG)
+    img = _textured(0)
+    r1, r2 = backend.encode(img), backend.encode(img.copy())
+    is_new, dist = backend.novelty(r1, r2)
+    assert not is_new and dist is not None and dist < 0.2  # identical -> high match
+    r3 = backend.encode(_textured(1))
+    is_new, dist = backend.novelty(r3, r1)
+    assert is_new and dist > 0.8  # unrelated noise -> almost no matches
+    assert backend.hardcut(r3, r1)
+
+
+def test_orb_backend_textureless_is_not_novel():
+    from src.similarity import OrbBackend
+
+    backend = OrbBackend(CFG)
+    flat = solid((128, 128, 128), size=256)  # no keypoints
+    textured = backend.encode(_textured(2))
+    r_flat = backend.encode(flat)
+    is_new, dist = backend.novelty(r_flat, textured)
+    assert not is_new and dist is None  # conservative: can't claim a change
+    assert not backend.hardcut(r_flat, textured)
+
+
 def test_build_features_populates_all_fields():
     backend = PHashHistBackend(CFG)
     f = build_features(backend, 2, 30, 1.0, solid((10, 200, 50)))

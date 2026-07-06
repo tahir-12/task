@@ -1,0 +1,194 @@
+{
+  "video": {
+    "path": "127112-737747526.mp4",
+    "resolution": "1920x1080",
+    "orientation": "landscape",
+    "fps": 24.0,
+    "duration_sec": 23.0,
+    "total_frames": 552
+  },
+  "sampling": {
+    "sample_fps": 2.0,
+    "stride": 12,
+    "frames_analyzed": 46,
+    "proxy_long_edge": 256
+  },
+  "dedup": {
+    "method": "anchor-based scene dedup; ORB keypoint descriptor matching (cross-checked Hamming, good-match ratio) vs the last kept keyframe, with a hard-cut neighbour term, a luminance quality gate, and sharpest-in-window frame selection \u2014 feature matching tracks content under camera motion",
+    "method_key": "orb",
+    "selection_rule": "keep a frame when it differs enough from the last kept keyframe (drift) OR jumps abruptly from the previous frame (hard cut), debounced by a minimum scene gap; the sharpest well-exposed frame in the recent window is written",
+    "thresholds": {
+      "sample_fps": 2.0,
+      "min_samples": 12,
+      "proxy_long_edge": 256,
+      "phash_dct_size": 32,
+      "phash_low_freq": 8,
+      "novelty_hamming": 22,
+      "hardcut_hamming": 26,
+      "hist_corr_same": 0.7,
+      "min_scene_gap_sec": 0.5,
+      "blur_min_laplacian_var": 100.0,
+      "luma_min": 15.0,
+      "luma_max": 245.0,
+      "sharpness_window": 3,
+      "orb_nfeatures": 500,
+      "orb_good_match_dist": 50,
+      "orb_same_ratio": 0.2,
+      "orb_hardcut_ratio": 0.05,
+      "orb_min_keypoints": 20,
+      "clip_keep_cosine": 0.94,
+      "clip_hardcut_cosine": 0.82,
+      "clip_model": "clip-ViT-B-32",
+      "detect_model": "yolov8n.pt",
+      "detect_conf": 0.35,
+      "detect_imgsz": 640,
+      "sam3_model": "facebook/sam3",
+      "sam3_conf": 0.5,
+      "furniture_vocab": [
+        "sofa",
+        "armchair",
+        "chair",
+        "table",
+        "bed",
+        "wardrobe",
+        "cabinet",
+        "lamp",
+        "chandelier",
+        "mirror",
+        "rug",
+        "curtain",
+        "potted plant",
+        "stool",
+        "television",
+        "refrigerator",
+        "kitchen island"
+      ],
+      "jpeg_quality": 95,
+      "seed": 0
+    },
+    "frames_analyzed": 46,
+    "frames_selected": 10,
+    "explanation": "Sampled the video at ~2.0 fps and compared each frame to the last kept keyframe using anchor-based scene dedup; ORB keypoint descriptor matching (cross-checked Hamming, good-match ratio) vs the last kept keyframe, with a hard-cut neighbour term, a luminance quality gate, and sharpest-in-window frame selection \u2014 feature matching tracks content under camera motion. Small camera movement leaves the anchor comparison below threshold and is discarded as a near-duplicate, while genuine scene changes accumulate (slow pan) or jump (hard cut) past threshold and start a new keyframe. This reduced the landscape clip to 10 representative frame(s)."
+  },
+  "detection": {
+    "enabled": true,
+    "model": "yolov8n.pt",
+    "conf": 0.35
+  },
+  "frames": [
+    {
+      "frame": "frame_001_0m00s.jpg",
+      "source_frame_index": 0,
+      "timestamp": "00:00:00",
+      "reason": "first_frame",
+      "distance_to_anchor": null,
+      "sharpness": 348.93,
+      "detected_objects": [
+        "bed"
+      ],
+      "annotated_frame": "annotated_frames/frame_001_0m00s.jpg"
+    },
+    {
+      "frame": "frame_002_0m06s.jpg",
+      "source_frame_index": 156,
+      "timestamp": "00:00:06",
+      "reason": "novelty",
+      "distance_to_anchor": 0.8315,
+      "sharpness": 1033.18,
+      "detected_objects": [
+        "toilet"
+      ],
+      "annotated_frame": "annotated_frames/frame_002_0m06s.jpg"
+    },
+    {
+      "frame": "frame_003_0m10s.jpg",
+      "source_frame_index": 240,
+      "timestamp": "00:00:10",
+      "reason": "hard_cut",
+      "distance_to_anchor": 0.9577,
+      "sharpness": 657.75,
+      "detected_objects": [
+        "toilet"
+      ],
+      "annotated_frame": "annotated_frames/frame_003_0m10s.jpg"
+    },
+    {
+      "frame": "frame_004_0m10s.jpg",
+      "source_frame_index": 252,
+      "timestamp": "00:00:10",
+      "reason": "novelty",
+      "distance_to_anchor": 0.9815,
+      "sharpness": 649.32,
+      "detected_objects": [],
+      "annotated_frame": "annotated_frames/frame_004_0m10s.jpg"
+    },
+    {
+      "frame": "frame_005_0m11s.jpg",
+      "source_frame_index": 276,
+      "timestamp": "00:00:11",
+      "reason": "novelty",
+      "distance_to_anchor": 0.9679,
+      "sharpness": 548.7,
+      "detected_objects": [],
+      "annotated_frame": "annotated_frames/frame_005_0m11s.jpg"
+    },
+    {
+      "frame": "frame_006_0m14s.jpg",
+      "source_frame_index": 336,
+      "timestamp": "00:00:14",
+      "reason": "novelty",
+      "distance_to_anchor": 0.8199,
+      "sharpness": 622.24,
+      "detected_objects": [],
+      "annotated_frame": "annotated_frames/frame_006_0m14s.jpg"
+    },
+    {
+      "frame": "frame_007_0m16s.jpg",
+      "source_frame_index": 384,
+      "timestamp": "00:00:16",
+      "reason": "hard_cut",
+      "distance_to_anchor": 0.9814,
+      "sharpness": 918.65,
+      "detected_objects": [
+        "bed"
+      ],
+      "annotated_frame": "annotated_frames/frame_007_0m16s.jpg"
+    },
+    {
+      "frame": "frame_008_0m18s.jpg",
+      "source_frame_index": 444,
+      "timestamp": "00:00:18",
+      "reason": "novelty",
+      "distance_to_anchor": 0.8889,
+      "sharpness": 898.11,
+      "detected_objects": [
+        "bed"
+      ],
+      "annotated_frame": "annotated_frames/frame_008_0m18s.jpg"
+    },
+    {
+      "frame": "frame_009_0m19s.jpg",
+      "source_frame_index": 456,
+      "timestamp": "00:00:19",
+      "reason": "novelty",
+      "distance_to_anchor": 0.9509,
+      "sharpness": 887.53,
+      "detected_objects": [
+        "bed"
+      ],
+      "annotated_frame": "annotated_frames/frame_009_0m19s.jpg"
+    },
+    {
+      "frame": "frame_010_0m20s.jpg",
+      "source_frame_index": 480,
+      "timestamp": "00:00:20",
+      "reason": "novelty",
+      "distance_to_anchor": 0.9378,
+      "sharpness": 815.51,
+      "detected_objects": [
+        "bed"
+      ],
+      "annotated_frame": "annotated_frames/frame_010_0m20s.jpg"
+    }
+  ]
+}

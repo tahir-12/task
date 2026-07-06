@@ -5,6 +5,8 @@ __pycache__/
 .venv/
 venv/
 *.egg-info/
+# local transformers>=4.58 shadow for SAM 3 (see README)
+.sam3-libs/
 
 # Model weights (downloaded on first --detect run, not source)
 *.pt

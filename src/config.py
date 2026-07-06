@@ -97,6 +97,32 @@ class Config:
     Laplacian variance) is emitted as the representative, so a motion-blurred
     frame captured mid-pan is never written."""
 
+    # --- ORB backend (only used with --method orb) --------------------------
+    orb_nfeatures: int = 500
+    """Max ORB keypoints extracted per proxy frame. 500 on a 256 px proxy is
+    plenty for indoor scenes while staying fast."""
+
+    orb_good_match_dist: int = 50
+    """Hamming distance (of 256) below which a cross-checked ORB descriptor
+    match counts as a 'good' match — the standard quality cutoff for ORB."""
+
+    orb_same_ratio: float = 0.20
+    """Fraction of good matches (relative to the smaller keypoint set) at or
+    above which two frames are the same scene. Measured on the sample clips:
+    consecutive frames of continuous footage match at ~0.5-0.8, a slow pan decays
+    gradually toward ~0.1 as the view leaves the anchor, and disjoint rooms sit
+    <0.05 — so 0.20 emits a keyframe once most of the anchor's view is gone."""
+
+    orb_hardcut_ratio: float = 0.05
+    """Good-match ratio vs the PREVIOUS frame below which an abrupt cut is
+    declared. Measured: a real edit cut drops to ~0.02 in one step while the
+    worst fast-motion blur dip stays >=0.07, so 0.05 separates the two."""
+
+    orb_min_keypoints: int = 20
+    """Below this many keypoints a frame is too textureless for reliable
+    matching; such comparisons conservatively count as 'same scene' so blank
+    walls don't spray keyframes."""
+
     # --- CLIP backend (only used with --method clip) -----------------------
     clip_keep_cosine: float = 0.94
     """Cosine similarity to the anchor embedding below which a new keyframe is
@@ -125,6 +151,39 @@ class Config:
 
     detect_imgsz: int = 640
     """Inference image size for YOLO."""
+
+    # --- Furniture inventory via SAM 3 (only used with --furniture) --------
+    sam3_model: str = "facebook/sam3"
+    """SAM 3 checkpoint (gated on Hugging Face — requires accepted license +
+    `hf auth login`). Needs transformers>=4.58; run via PYTHONPATH=.sam3-libs."""
+
+    sam3_conf: float = 0.5
+    """Score threshold for SAM 3 concept instances; 0.5 keeps confident furniture
+    hits while dropping speculative masks."""
+
+    furniture_vocab: tuple[str, ...] = (
+        "sofa",
+        "armchair",
+        "chair",
+        "table",
+        "bed",
+        "wardrobe",
+        "cabinet",
+        "lamp",
+        "chandelier",
+        "mirror",
+        "rug",
+        "curtain",
+        "potted plant",
+        "stool",
+        "television",
+        "refrigerator",
+        "kitchen island",
+    )
+    """Concept prompts segmented per frame. SAM 3 finds *all instances* of each
+    simple noun phrase; the list covers common indoor furniture and is
+    deliberately explicit rather than the umbrella word 'furniture' (concrete
+    concepts segment far more reliably)."""
 
     # --- Output -------------------------------------------------------------
     jpeg_quality: int = 95

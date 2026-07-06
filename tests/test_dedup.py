@@ -105,6 +105,14 @@ def test_single_frame_video():
     assert len(run(CFG, [feat(0, 42)])) == 1
 
 
+def test_frame_filename_readable():
+    from src.report import frame_filename
+
+    assert frame_filename(3, 3, 12.4) == "frame_003_0m12s.jpg"
+    assert frame_filename(14, 3, 83.9) == "frame_014_1m23s.jpg"
+    assert frame_filename(1, 3, 0.0) == "frame_001_0m00s.jpg"
+
+
 def test_representatives_are_unique_and_increasing():
     # f0 is by far the sharpest and stays in the window, but must never be
     # re-selected after it is first kept.

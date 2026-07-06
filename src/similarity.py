@@ -12,6 +12,10 @@ protocol:
   cosine similarity. Semantically robust to exposure/blur/parallax and generalizes
   well, at the cost of a heavier dependency and a less intuitive threshold. Lazy
   imported so the core pipeline never depends on torch.
+* :class:`ImageHashBackend` (optional, ``--method imagehash``) — the same pHash
+  idea via the reference ``imagehash`` library (``imagehash.phash(a) - b`` =
+  Hamming distance), paired with the same HSV histogram. Useful as a
+  cross-check of the hand-rolled DCT hash; shares the pHash thresholds.
 """
 
 from __future__ import annotations
@@ -105,6 +109,86 @@ class PHashHistBackend:
         return hamming(rep[0], prev_rep[0]) > self.cfg.hardcut_hamming
 
 
+class ImageHashBackend:
+    """pHash via the reference ``imagehash`` library (lazy import).
+
+    Semantics match :class:`PHashHistBackend` — a 64-bit perceptual hash where
+    ``hash_a - hash_b`` is the Hamming distance — so it shares the same
+    ``novelty_hamming`` / ``hardcut_hamming`` / ``hist_corr_same`` thresholds.
+    Kept as a cross-check of the hand-rolled DCT implementation.
+    """
+
+    name = "imagehash"
+
+    def __init__(self, cfg: Config) -> None:
+        self.cfg = cfg
+
+    def encode(self, proxy_bgr: np.ndarray):
+        import imagehash
+        from PIL import Image
+
+        rgb = cv2.cvtColor(proxy_bgr, cv2.COLOR_BGR2RGB)
+        return (imagehash.phash(Image.fromarray(rgb)), hsv_hist(proxy_bgr))
+
+    def novelty(self, rep, anchor_rep) -> tuple[bool, Optional[float]]:
+        d = rep[0] - anchor_rep[0]  # imagehash defines '-' as Hamming distance
+        c = hist_corr(rep[1], anchor_rep[1])
+        is_new = d > self.cfg.novelty_hamming or c < self.cfg.hist_corr_same
+        return is_new, float(d)
+
+    def hardcut(self, rep, prev_rep) -> bool:
+        return (rep[0] - prev_rep[0]) > self.cfg.hardcut_hamming
+
+
+class OrbBackend:
+    """Feature-matching backend: ORB keypoints + cross-checked Hamming matches.
+
+    Two frames are the same scene when a large fraction of their ORB descriptors
+    match ('good' matches, distance < ``orb_good_match_dist``). Because keypoints
+    move *with* the camera, overlapping views keep matching under camera motion —
+    which is exactly why feature matching suits moving-camera footage. The
+    reported distance is ``1 - match_ratio`` (0 = identical, 1 = disjoint).
+
+    Textureless frames (too few keypoints) can't be matched reliably and are
+    conservatively treated as 'same scene' so blank walls don't spray keyframes.
+    """
+
+    name = "orb"
+
+    def __init__(self, cfg: Config) -> None:
+        self.cfg = cfg
+        self._orb = cv2.ORB_create(nfeatures=cfg.orb_nfeatures)
+        self._matcher = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True)
+
+    def encode(self, proxy_bgr: np.ndarray):
+        gray = cv2.cvtColor(proxy_bgr, cv2.COLOR_BGR2GRAY)
+        keypoints, descriptors = self._orb.detectAndCompute(gray, None)
+        return (len(keypoints), descriptors)
+
+    def _match_ratio(self, rep_a, rep_b) -> Optional[float]:
+        """Good-match fraction in [0,1], or None if either side lacks texture."""
+        (n_a, desc_a), (n_b, desc_b) = rep_a, rep_b
+        if (
+            desc_a is None
+            or desc_b is None
+            or min(n_a, n_b) < self.cfg.orb_min_keypoints
+        ):
+            return None
+        matches = self._matcher.match(desc_a, desc_b)
+        good = sum(1 for m in matches if m.distance < self.cfg.orb_good_match_dist)
+        return good / min(n_a, n_b)
+
+    def novelty(self, rep, anchor_rep) -> tuple[bool, Optional[float]]:
+        ratio = self._match_ratio(rep, anchor_rep)
+        if ratio is None:
+            return False, None  # not enough texture to claim a scene change
+        return ratio < self.cfg.orb_same_ratio, round(1.0 - ratio, 4)
+
+    def hardcut(self, rep, prev_rep) -> bool:
+        ratio = self._match_ratio(rep, prev_rep)
+        return ratio is not None and ratio < self.cfg.orb_hardcut_ratio
+
+
 class ClipBackend:
     """Optional semantic backend: CLIP embedding cosine similarity.
 
@@ -146,12 +230,21 @@ class ClipBackend:
 
 
 def get_backend(name: str, cfg: Config):
-    """Return the similarity backend for ``name`` ('phash' | 'clip')."""
-    if name == "phash":
-        return PHashHistBackend(cfg)
-    if name == "clip":
-        return ClipBackend(cfg)
-    raise ValueError(f"Unknown similarity method: {name!r} (expected 'phash' or 'clip')")
+    """Return the similarity backend for ``name``.
+
+    Known names: 'phash' | 'imagehash' | 'orb' | 'clip'.
+    """
+    backends = {
+        "phash": PHashHistBackend,
+        "imagehash": ImageHashBackend,
+        "orb": OrbBackend,
+        "clip": ClipBackend,
+    }
+    if name not in backends:
+        raise ValueError(
+            f"Unknown similarity method: {name!r} (expected one of {sorted(backends)})"
+        )
+    return backends[name](cfg)
 
 
 def build_features(

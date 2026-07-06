@@ -35,11 +35,17 @@ without them.
 # Default: perceptual-hash + histogram dedup
 python3 -m src.main --video path/to/video.mp4 --output output/myclip
 
+# Same idea via the reference imagehash library (cross-check)
+python3 -m src.main --video path/to/video.mp4 --output output/myclip --method imagehash
+
 # Recommended for best quality: semantic CLIP dedup
 python3 -m src.main --video path/to/video.mp4 --output output/myclip --method clip
 
 # With the object-recognition bonus and a markdown report
 python3 -m src.main --video path/to/video.mp4 --output output/myclip --detect --markdown
+
+# Convention used for the committed results: group outputs by video name
+python3 -m src.main --video house.mp4 --output output/house/phash --detect
 ```
 
 Useful flags: `--sample-fps`, `--novelty-hamming` (override key thresholds),
@@ -65,12 +71,19 @@ The pipeline is a streaming, O(1)-memory pass (never loads the whole video):
    chosen, and the sharpest frame in the recent window is written — so we never
    save a motion-blurred or dark transition frame.
 
-### Two interchangeable similarity methods
+### Four interchangeable similarity methods
 
 | Method | How it compares | Pros | Cons |
 | ------ | --------------- | ---- | ---- |
 | **`phash`** (default) | 64-bit DCT perceptual hash (Hamming distance) **or** HSV Hue+Saturation histogram (correlation) | No heavy deps (OpenCV+NumPy), fast, deterministic; every decision is one interpretable number, so thresholds are easy to explain | A global fingerprint — it saturates on a busy continuous walkthrough, so it keeps more, evenly-spaced frames |
+| **`imagehash`** | Same pHash idea via the reference `imagehash` library (`imagehash.phash(a) - b` = Hamming distance) + the same histogram | Independent, widely-used implementation — validates the hand-rolled hash (results agree closely) | Same limitations as `phash`; one extra dependency |
+| **`orb`** | ORB keypoint descriptors, cross-checked Hamming matching; frames are duplicates when a large fraction of keypoints still match | Feature matching tracks *content overlap* under camera motion — keypoints move with the camera, so overlapping views keep matching where global hashes drift | Overlap ≠ scene identity: a fast pan inside one room sheds overlap quickly (keeps more frames); textureless walls give it nothing to match (handled conservatively) |
 | **`clip`** | CLIP ViT-B/32 embedding cosine similarity | Semantic — judges "same scene/objects" by meaning, robust to exposure/blur/parallax, generalizes best | Heavier (torch + a model download), threshold band is narrower |
+
+ORB thresholds were measured like the others: consecutive frames of continuous
+footage keep a good-match ratio of ~0.5–0.8, a slow pan decays gradually toward
+~0.1, a true edit cut collapses to ~0.02 in one step while the worst motion-blur
+dip stays ≥0.07 — hence `orb_same_ratio=0.20` and `orb_hardcut_ratio=0.05`.
 
 **Why perceptual-hash instead of raw pixel distance** (a natural first idea): raw
 MSE/SAD is dominated by brightness and a 1-pixel shift, so a lighting flicker
@@ -104,15 +117,24 @@ actual distance distributions on the sample clips**, not guessed:
 
 ## Output
 
+Outputs are grouped **by video, then by method**, and every frame filename says
+where it came from — `frame_<n>_<minutes>m<seconds>s.jpg` (e.g.
+`frame_003_0m12s.jpg` = 3rd kept frame, 12 s into the video):
+
 ```
-output/myclip/
-├── selected_frames/
-│   ├── frame_001.jpg        # full-resolution, JPEG q=95, temporal order
-│   └── ...
-├── annotated_frames/        # with --detect: same frames with bounding
-│   └── frame_001.jpg        #   boxes + class names + confidences drawn
-├── summary.json             # required report (see below)
-└── summary.md               # optional (--markdown)
+output/
+├── INDEX.md                     # generated map of every run (python3 -m src.index output)
+└── <video name>/
+    └── <method>/                # phash | imagehash | orb | clip
+        ├── selected_frames/
+        │   ├── frame_001_0m00s.jpg   # full-resolution, JPEG q=95, temporal order
+        │   └── ...
+        ├── annotated_frames/         # with --detect: same frames with bounding
+        │   └── frame_001_0m00s.jpg   #   boxes + class names + confidences drawn
+        ├── furniture_frames/         # with --furniture: SAM 3 instance masks + labels
+        │   └── frame_001_0m00s.jpg
+        ├── summary.json              # required report (see below)
+        └── summary.md                # optional (--markdown)
 ```
 
 `summary.json` contains everything the task asks for: total frames analyzed,
@@ -128,22 +150,63 @@ only (never the full stream), adding a `detected_objects` list per frame. It is
 fully decoupled — lazy-imported, and if `ultralytics`/weights are unavailable it
 logs a warning and returns `[]` rather than breaking dedup. The detector is
 swappable (RT-DETR / Grounding DINO for open-vocabulary) behind the same interface.
+Note: at `conf=0.35` the nano model produces occasional COCO confusions (e.g. a
+fireplace as `tv`, a white vase as `toilet`) — the annotated frames make these
+easy to audit.
+
+## Bonus: furniture inventory (SAM 3)
+
+`--furniture` runs **Meta SAM 3** (`facebook/sam3`) promptable *concept
+segmentation* on each selected frame: every concept in a furniture vocabulary
+("sofa", "chair", "lamp", …) is segmented so **all instances** are found with
+masks and scores. The report gains:
+
+- per frame: `furniture` (label → instance count) and a `furniture_frames/…`
+  render with translucent instance masks + labels;
+- house level: `furniture_inventory` — per label, the **max** count seen in any
+  single frame (a conservative lower bound that avoids double-counting the same
+  sofa across frames).
+
+Requirements (both one-time):
+1. Accept the license at https://huggingface.co/facebook/sam3 and log in
+   (`hf auth login`) — the weights are gated (~3.4 GB, cached after first run).
+2. SAM 3 needs `transformers ≥ 4.58` while the system has 4.57, so a newer copy
+   is installed locally: `pip install --target .sam3-libs "transformers>=4.58"`
+   and runs are prefixed with `PYTHONPATH=.sam3-libs`:
+
+```bash
+PYTHONPATH=.sam3-libs python3 -m src.main --video house.mp4 \
+    --output output/house --method clip --furniture
+```
 
 ---
 
-## Results on the two sample clips
+## Results on the sample clips
 
-Committed under [`output/`](output/) (both methods, with detection):
+Committed under [`output/`](output/), grouped by video name —
+`output/<video>/<method>/` — all with detection; the `clip/` directories also
+carry the SAM 3 furniture inventory. See [`output/INDEX.md`](output/INDEX.md)
+for the generated map of every run.
 
-| Clip | Source | Sampled | `phash` (default) | `clip` (semantic) |
-| ---- | ------ | ------- | ----------------- | ----------------- |
-| A — portrait suite (one room) | 2160×3840, 4.1 s, 124 f | 13 | **3** frames | **1** frame |
-| B — landscape walkthrough (kitchen→hall→entry) | 3840×2160, 21.2 s, 636 f | 43 | **14** frames | **5** frames |
+| Video | Source | Sampled | `phash` | `imagehash` | `orb` | `clip` |
+| ----- | ------ | ------- | ------- | ----------- | ----- | ------ |
+| `12766275_2160_3840_30fps` — portrait suite (one room) | 2160×3840 @30, 4.1 s | 13 | **3** | **3** | **3** | **1** |
+| `7578547-uhd_3840_2160_30fps` — walkthrough (kitchen→hall→entry) | 3840×2160 @30, 21.2 s | 43 | **14** | **13** | **8** | **5** |
+| `7578552-uhd_3840_2160_30fps` — open-plan living/dining | 3840×2160 @30, 12.2 s | 25 | **11** | **11** | **16** | **6** |
+| `127112-737747526` — bedroom/bathroom tour (has real edit cuts) | 1920×1080 @24, 23.0 s | 46 | **17** | **17** | **10** | **16** |
 
-CLIP correctly collapses the single-room clip to one representative and reduces the
-multi-room walkthrough to five distinct viewpoints; the portable pHash default
-keeps a few more, more evenly spaced frames. Both remove >95% of the sampled
-frames while covering the visual content.
+CLIP correctly collapses the single-room clip to one representative and reduces
+the multi-room walkthrough to a handful of distinct viewpoints; the hash methods
+keep more, evenly spaced frames. The two hash variants agree closely (a good
+cross-check), and the 1080p @ 24 fps clip runs through the identical code path —
+no per-video tuning. Example house inventory extracted by SAM 3 from the
+walkthrough clip: 10 chairs, 8 cabinets, 5 lamps, 4 armchairs, 4 stools,
+4 mirrors, 3 tables, 1 sofa, 1 kitchen island, 1 refrigerator.
+
+Reproducibility note: runs are deterministic within an environment; the
+`--furniture` runs use the locally shadowed `transformers` 5.13 (`.sam3-libs`),
+under which CLIP embeddings can differ marginally from the default environment —
+each `summary.json` self-describes the run that produced it.
 
 ---
 
@@ -181,6 +244,7 @@ src/video_io.py    decoding, sampling, proxy, timestamps, writing (all I/O)
 src/dedup.py       method-agnostic KeyframeSelector + quality gate (pure)
 src/similarity.py  descriptors + pluggable pHash / CLIP backends
 src/objects.py     optional YOLO detector (decoupled, lazy)
+src/furniture.py   optional SAM 3 furniture inventory (decoupled, lazy)
 src/report.py      summary.json / summary.md
 src/main.py        thin CLI / orchestration
 ```

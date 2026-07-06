@@ -19,12 +19,34 @@ METHOD_DESCRIPTIONS = {
         "vs the last kept keyframe, with a hard-cut neighbour term, a luminance "
         "quality gate, and sharpest-in-window frame selection"
     ),
+    "imagehash": (
+        "anchor-based scene dedup; imagehash-library pHash (64-bit, Hamming) + "
+        "HSV(H,S) histogram vs the last kept keyframe, with a hard-cut neighbour "
+        "term, a luminance quality gate, and sharpest-in-window frame selection"
+    ),
+    "orb": (
+        "anchor-based scene dedup; ORB keypoint descriptor matching (cross-checked "
+        "Hamming, good-match ratio) vs the last kept keyframe, with a hard-cut "
+        "neighbour term, a luminance quality gate, and sharpest-in-window frame "
+        "selection — feature matching tracks content under camera motion"
+    ),
     "clip": (
         "anchor-based scene dedup; CLIP (ViT-B/32) embedding cosine similarity vs "
         "the last kept keyframe, with a cheap pHash gate, a luminance quality "
         "gate, and sharpest-in-window frame selection"
     ),
 }
+
+def frame_filename(index: int, width: int, timestamp_sec: float) -> str:
+    """Human-readable name for a written frame: number + video timestamp.
+
+    Example: ``frame_003_0m12s.jpg`` — the 3rd kept frame, taken 12 s into the
+    video. The zero-padded number keeps files sorted in temporal order; the
+    timestamp says where it came from without opening the report.
+    """
+    m, s = divmod(max(0, int(timestamp_sec)), 60)
+    return f"frame_{index:0{width}d}_{m}m{s:02d}s.jpg"
+
 
 SELECTION_RULE = (
     "keep a frame when it differs enough from the last kept keyframe (drift) OR "
@@ -44,6 +66,7 @@ class SelectedFrame:
     distance_to_anchor: Optional[float]  # Hamming (phash) or cosine (clip)
     sharpness: float
     detected_objects: Optional[list[str]] = None
+    furniture: Optional[dict[str, int]] = None  # label -> instance count (SAM 3)
 
 
 def _explanation(method: str, meta: VideoMeta, cfg: Config, n_selected: int) -> str:
@@ -65,6 +88,7 @@ def build_summary(
     frames_analyzed: int,
     selected: list[SelectedFrame],
     detect_enabled: bool,
+    furniture_inventory: Optional[dict[str, int]] = None,
 ) -> dict:
     """Build the full summary dict (the schema written to ``summary.json``)."""
     frames = []
@@ -82,6 +106,9 @@ def build_summary(
         if detect_enabled:
             entry["detected_objects"] = s.detected_objects or []
             entry["annotated_frame"] = f"annotated_frames/{s.filename}"
+        if furniture_inventory is not None:
+            entry["furniture"] = s.furniture or {}
+            entry["furniture_frame"] = f"furniture_frames/{s.filename}"
         frames.append(entry)
 
     return {
@@ -113,6 +140,23 @@ def build_summary(
             "model": cfg.detect_model,
             "conf": cfg.detect_conf,
         },
+        **(
+            {
+                "furniture_inventory": {
+                    "model": cfg.sam3_model,
+                    "conf": cfg.sam3_conf,
+                    "vocabulary": list(cfg.furniture_vocab),
+                    "aggregation": (
+                        "per label, max instance count seen in any single frame "
+                        "(conservative lower bound; avoids double-counting items "
+                        "visible in several frames)"
+                    ),
+                    "items": furniture_inventory,
+                }
+            }
+            if furniture_inventory is not None
+            else {}
+        ),
         "frames": frames,
     }
 

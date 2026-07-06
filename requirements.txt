@@ -2,6 +2,7 @@
 # Pinned to versions verified on the development machine (Python 3.10).
 numpy==1.26.4
 opencv-python==4.11.0.86
+imagehash==4.3.2   # --method imagehash (reference pHash implementation)
 
 # Optional extras — only needed for the non-default features:
 #   --method clip   (semantic similarity backend)

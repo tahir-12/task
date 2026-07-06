@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import shutil
 import sys
 from collections import deque
 from dataclasses import replace
@@ -23,7 +24,13 @@ import numpy as np
 from .config import Config
 from .dedup import KeyframeSelector
 from .objects import ObjectDetector, annotate, unique_labels
-from .report import SelectedFrame, build_summary, write_json, write_markdown
+from .report import (
+    SelectedFrame,
+    build_summary,
+    frame_filename,
+    write_json,
+    write_markdown,
+)
 from .similarity import build_features, get_backend
 from .video_io import VideoError, VideoReader, format_timestamp, write_frame
 
@@ -39,11 +46,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--output", default="output", help="output directory (default: output)")
     p.add_argument(
         "--method",
-        choices=["phash", "clip"],
+        choices=["phash", "imagehash", "orb", "clip"],
         default="phash",
-        help="similarity backend: phash+histogram (default) or CLIP embeddings",
+        help="similarity backend: phash+histogram (default), imagehash-library "
+        "pHash, ORB feature matching, or CLIP embeddings",
     )
     p.add_argument("--detect", action="store_true", help="run YOLO object detection (bonus)")
+    p.add_argument(
+        "--furniture",
+        action="store_true",
+        help="SAM 3 furniture inventory (needs PYTHONPATH=.sam3-libs + HF access)",
+    )
     p.add_argument("--sample-fps", type=float, help="override target sampling rate (fps)")
     p.add_argument("--novelty-hamming", type=int, help="override anchor drift threshold (bits)")
     p.add_argument("--markdown", action="store_true", help="also write summary.md")
@@ -88,6 +101,10 @@ def run_pipeline(cfg: Config, args: argparse.Namespace) -> dict:
     backend = get_backend(args.method, cfg)
     output_dir = Path(args.output)
     frames_dir = output_dir / "selected_frames"
+    # A run fully owns its frame directories: clear leftovers from previous runs
+    # so a re-run with different parameters can't leave stale frames behind.
+    for sub in ("selected_frames", "annotated_frames", "furniture_frames"):
+        shutil.rmtree(output_dir / sub, ignore_errors=True)
 
     with VideoReader(args.video) as reader:
         meta = reader.meta
@@ -117,11 +134,18 @@ def run_pipeline(cfg: Config, args: argparse.Namespace) -> dict:
     logger.info("analyzed %d sampled frames -> selected %d", frames_analyzed, len(selected))
 
     detector = ObjectDetector(cfg) if args.detect else None
+    segmenter = None
+    if args.furniture:
+        from .furniture import FurnitureSegmenter, count_by_label, render
+
+        segmenter = FurnitureSegmenter(cfg)
     annotated_dir = output_dir / "annotated_frames"
+    furniture_dir = output_dir / "furniture_frames"
     width = max(3, len(str(len(selected))))
     records: list[SelectedFrame] = []
+    per_frame_furniture: list[dict[str, int]] = []
     for i, (keep, image) in enumerate(selected, start=1):
-        filename = f"frame_{i:0{width}d}.jpg"
+        filename = frame_filename(i, width, keep.representative.timestamp_sec)
         write_frame(image, frames_dir / filename, cfg.jpeg_quality)
         objects = None
         if detector is not None:
@@ -129,6 +153,13 @@ def run_pipeline(cfg: Config, args: argparse.Namespace) -> dict:
             objects = unique_labels(detections)
             # Visual copy with bounding boxes + class names drawn on it.
             write_frame(annotate(image, detections), annotated_dir / filename, cfg.jpeg_quality)
+        furniture_counts = None
+        if segmenter is not None:
+            instances, masks = segmenter.segment(image)
+            furniture_counts = count_by_label(instances)
+            per_frame_furniture.append(furniture_counts)
+            # Visual copy with instance masks + labels drawn on it.
+            write_frame(render(image, instances, masks), furniture_dir / filename, cfg.jpeg_quality)
         rep = keep.representative
         records.append(
             SelectedFrame(
@@ -139,16 +170,26 @@ def run_pipeline(cfg: Config, args: argparse.Namespace) -> dict:
                 distance_to_anchor=keep.distance_to_anchor,
                 sharpness=rep.sharpness,
                 detected_objects=objects,
+                furniture=furniture_counts,
             )
         )
         logger.info(
-            "  %s  t=%s  reason=%s%s",
+            "  %s  t=%s  reason=%s%s%s",
             filename, records[-1].timestamp, keep.reason,
             f"  objects={objects}" if objects is not None else "",
+            f"  furniture={furniture_counts}" if furniture_counts is not None else "",
         )
 
+    furniture_inventory = None
+    if segmenter is not None:
+        from .furniture import aggregate_inventory
+
+        furniture_inventory = aggregate_inventory(per_frame_furniture)
+        logger.info("house furniture inventory: %s", furniture_inventory)
+
     summary = build_summary(
-        meta, cfg, args.method, stride, frames_analyzed, records, args.detect
+        meta, cfg, args.method, stride, frames_analyzed, records, args.detect,
+        furniture_inventory=furniture_inventory,
     )
     write_json(summary, output_dir / "summary.json")
     if args.markdown:
@@ -164,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
         format="%(levelname)s %(message)s",
     )
     cfg = config_from_args(args)
-    set_determinism(cfg, needs_torch=args.method == "clip" or args.detect)
+    set_determinism(cfg, needs_torch=args.method == "clip" or args.detect or args.furniture)
     try:
         run_pipeline(cfg, args)
     except VideoError as exc:

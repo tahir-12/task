@@ -1,0 +1,235 @@
+{
+  "video": {
+    "path": "7578547-uhd_3840_2160_30fps.mp4",
+    "resolution": "3840x2160",
+    "orientation": "landscape",
+    "fps": 30.0,
+    "duration_sec": 21.2,
+    "total_frames": 636
+  },
+  "sampling": {
+    "sample_fps": 2.0,
+    "stride": 15,
+    "frames_analyzed": 43,
+    "proxy_long_edge": 256
+  },
+  "dedup": {
+    "method": "anchor-based scene dedup; imagehash-library pHash (64-bit, Hamming) + HSV(H,S) histogram vs the last kept keyframe, with a hard-cut neighbour term, a luminance quality gate, and sharpest-in-window frame selection",
+    "method_key": "imagehash",
+    "selection_rule": "keep a frame when it differs enough from the last kept keyframe (drift) OR jumps abruptly from the previous frame (hard cut), debounced by a minimum scene gap; the sharpest well-exposed frame in the recent window is written",
+    "thresholds": {
+      "sample_fps": 2.0,
+      "min_samples": 12,
+      "proxy_long_edge": 256,
+      "phash_dct_size": 32,
+      "phash_low_freq": 8,
+      "novelty_hamming": 22,
+      "hardcut_hamming": 26,
+      "hist_corr_same": 0.7,
+      "min_scene_gap_sec": 0.5,
+      "blur_min_laplacian_var": 100.0,
+      "luma_min": 15.0,
+      "luma_max": 245.0,
+      "sharpness_window": 3,
+      "orb_nfeatures": 500,
+      "orb_good_match_dist": 50,
+      "orb_same_ratio": 0.2,
+      "orb_hardcut_ratio": 0.05,
+      "orb_min_keypoints": 20,
+      "clip_keep_cosine": 0.94,
+      "clip_hardcut_cosine": 0.82,
+      "clip_model": "clip-ViT-B-32",
+      "detect_model": "yolov8n.pt",
+      "detect_conf": 0.35,
+      "detect_imgsz": 640,
+      "sam3_model": "facebook/sam3",
+      "sam3_conf": 0.5,
+      "furniture_vocab": [
+        "sofa",
+        "armchair",
+        "chair",
+        "table",
+        "bed",
+        "wardrobe",
+        "cabinet",
+        "lamp",
+        "chandelier",
+        "mirror",
+        "rug",
+        "curtain",
+        "potted plant",
+        "stool",
+        "television",
+        "refrigerator",
+        "kitchen island"
+      ],
+      "jpeg_quality": 95,
+      "seed": 0
+    },
+    "frames_analyzed": 43,
+    "frames_selected": 13,
+    "explanation": "Sampled the video at ~2.0 fps and compared each frame to the last kept keyframe using anchor-based scene dedup; imagehash-library pHash (64-bit, Hamming) + HSV(H,S) histogram vs the last kept keyframe, with a hard-cut neighbour term, a luminance quality gate, and sharpest-in-window frame selection. Small camera movement leaves the anchor comparison below threshold and is discarded as a near-duplicate, while genuine scene changes accumulate (slow pan) or jump (hard cut) past threshold and start a new keyframe. This reduced the landscape clip to 13 representative frame(s)."
+  },
+  "detection": {
+    "enabled": true,
+    "model": "yolov8n.pt",
+    "conf": 0.35
+  },
+  "frames": [
+    {
+      "frame": "frame_001_0m00s.jpg",
+      "source_frame_index": 0,
+      "timestamp": "00:00:00",
+      "reason": "first_frame",
+      "distance_to_anchor": null,
+      "sharpness": 633.09,
+      "detected_objects": [
+        "chair",
+        "toilet",
+        "tv",
+        "vase"
+      ],
+      "annotated_frame": "annotated_frames/frame_001_0m00s.jpg"
+    },
+    {
+      "frame": "frame_002_0m02s.jpg",
+      "source_frame_index": 75,
+      "timestamp": "00:00:02",
+      "reason": "novelty",
+      "distance_to_anchor": 20.0,
+      "sharpness": 796.38,
+      "detected_objects": [
+        "chair",
+        "couch"
+      ],
+      "annotated_frame": "annotated_frames/frame_002_0m02s.jpg"
+    },
+    {
+      "frame": "frame_003_0m03s.jpg",
+      "source_frame_index": 105,
+      "timestamp": "00:00:03",
+      "reason": "novelty",
+      "distance_to_anchor": 26.0,
+      "sharpness": 746.6,
+      "detected_objects": [
+        "chair",
+        "couch"
+      ],
+      "annotated_frame": "annotated_frames/frame_003_0m03s.jpg"
+    },
+    {
+      "frame": "frame_004_0m06s.jpg",
+      "source_frame_index": 180,
+      "timestamp": "00:00:06",
+      "reason": "novelty",
+      "distance_to_anchor": 20.0,
+      "sharpness": 729.67,
+      "detected_objects": [
+        "potted plant",
+        "vase"
+      ],
+      "annotated_frame": "annotated_frames/frame_004_0m06s.jpg"
+    },
+    {
+      "frame": "frame_005_0m09s.jpg",
+      "source_frame_index": 270,
+      "timestamp": "00:00:09",
+      "reason": "novelty",
+      "distance_to_anchor": 24.0,
+      "sharpness": 552.63,
+      "detected_objects": [
+        "chair",
+        "potted plant",
+        "vase"
+      ],
+      "annotated_frame": "annotated_frames/frame_005_0m09s.jpg"
+    },
+    {
+      "frame": "frame_006_0m10s.jpg",
+      "source_frame_index": 315,
+      "timestamp": "00:00:10",
+      "reason": "novelty",
+      "distance_to_anchor": 24.0,
+      "sharpness": 425.54,
+      "detected_objects": [],
+      "annotated_frame": "annotated_frames/frame_006_0m10s.jpg"
+    },
+    {
+      "frame": "frame_007_0m12s.jpg",
+      "source_frame_index": 375,
+      "timestamp": "00:00:12",
+      "reason": "novelty",
+      "distance_to_anchor": 24.0,
+      "sharpness": 488.09,
+      "detected_objects": [],
+      "annotated_frame": "annotated_frames/frame_007_0m12s.jpg"
+    },
+    {
+      "frame": "frame_008_0m14s.jpg",
+      "source_frame_index": 435,
+      "timestamp": "00:00:14",
+      "reason": "novelty",
+      "distance_to_anchor": 26.0,
+      "sharpness": 473.77,
+      "detected_objects": [],
+      "annotated_frame": "annotated_frames/frame_008_0m14s.jpg"
+    },
+    {
+      "frame": "frame_009_0m15s.jpg",
+      "source_frame_index": 465,
+      "timestamp": "00:00:15",
+      "reason": "novelty",
+      "distance_to_anchor": 24.0,
+      "sharpness": 469.92,
+      "detected_objects": [],
+      "annotated_frame": "annotated_frames/frame_009_0m15s.jpg"
+    },
+    {
+      "frame": "frame_010_0m16s.jpg",
+      "source_frame_index": 495,
+      "timestamp": "00:00:16",
+      "reason": "novelty",
+      "distance_to_anchor": 20.0,
+      "sharpness": 471.83,
+      "detected_objects": [],
+      "annotated_frame": "annotated_frames/frame_010_0m16s.jpg"
+    },
+    {
+      "frame": "frame_011_0m17s.jpg",
+      "source_frame_index": 525,
+      "timestamp": "00:00:17",
+      "reason": "novelty",
+      "distance_to_anchor": 28.0,
+      "sharpness": 588.96,
+      "detected_objects": [
+        "potted plant"
+      ],
+      "annotated_frame": "annotated_frames/frame_011_0m17s.jpg"
+    },
+    {
+      "frame": "frame_012_0m18s.jpg",
+      "source_frame_index": 555,
+      "timestamp": "00:00:18",
+      "reason": "novelty",
+      "distance_to_anchor": 20.0,
+      "sharpness": 614.07,
+      "detected_objects": [
+        "potted plant"
+      ],
+      "annotated_frame": "annotated_frames/frame_012_0m18s.jpg"
+    },
+    {
+      "frame": "frame_013_0m19s.jpg",
+      "source_frame_index": 570,
+      "timestamp": "00:00:19",
+      "reason": "novelty",
+      "distance_to_anchor": 10.0,
+      "sharpness": 661.74,
+      "detected_objects": [
+        "chair",
+        "potted plant"
+      ],
+      "annotated_frame": "annotated_frames/frame_013_0m19s.jpg"
+    }
+  ]
+}

@@ -1,0 +1,277 @@
+{
+  "video": {
+    "path": "7578552-uhd_3840_2160_30fps.mp4",
+    "resolution": "3840x2160",
+    "orientation": "landscape",
+    "fps": 30.0,
+    "duration_sec": 12.233,
+    "total_frames": 367
+  },
+  "sampling": {
+    "sample_fps": 2.0,
+    "stride": 15,
+    "frames_analyzed": 25,
+    "proxy_long_edge": 256
+  },
+  "dedup": {
+    "method": "anchor-based scene dedup; CLIP (ViT-B/32) embedding cosine similarity vs the last kept keyframe, with a cheap pHash gate, a luminance quality gate, and sharpest-in-window frame selection",
+    "method_key": "clip",
+    "selection_rule": "keep a frame when it differs enough from the last kept keyframe (drift) OR jumps abruptly from the previous frame (hard cut), debounced by a minimum scene gap; the sharpest well-exposed frame in the recent window is written",
+    "thresholds": {
+      "sample_fps": 2.0,
+      "min_samples": 12,
+      "proxy_long_edge": 256,
+      "phash_dct_size": 32,
+      "phash_low_freq": 8,
+      "novelty_hamming": 22,
+      "hardcut_hamming": 26,
+      "hist_corr_same": 0.7,
+      "min_scene_gap_sec": 0.5,
+      "blur_min_laplacian_var": 100.0,
+      "luma_min": 15.0,
+      "luma_max": 245.0,
+      "sharpness_window": 3,
+      "orb_nfeatures": 500,
+      "orb_good_match_dist": 50,
+      "orb_same_ratio": 0.2,
+      "orb_hardcut_ratio": 0.05,
+      "orb_min_keypoints": 20,
+      "clip_keep_cosine": 0.94,
+      "clip_hardcut_cosine": 0.82,
+      "clip_model": "clip-ViT-B-32",
+      "detect_model": "yolov8n.pt",
+      "detect_conf": 0.35,
+      "detect_imgsz": 640,
+      "sam3_model": "facebook/sam3",
+      "sam3_conf": 0.5,
+      "furniture_vocab": [
+        "sofa",
+        "armchair",
+        "chair",
+        "table",
+        "bed",
+        "wardrobe",
+        "cabinet",
+        "lamp",
+        "chandelier",
+        "mirror",
+        "rug",
+        "curtain",
+        "potted plant",
+        "stool",
+        "television",
+        "refrigerator",
+        "kitchen island"
+      ],
+      "jpeg_quality": 95,
+      "seed": 0
+    },
+    "frames_analyzed": 25,
+    "frames_selected": 6,
+    "explanation": "Sampled the video at ~2.0 fps and compared each frame to the last kept keyframe using anchor-based scene dedup; CLIP (ViT-B/32) embedding cosine similarity vs the last kept keyframe, with a cheap pHash gate, a luminance quality gate, and sharpest-in-window frame selection. Small camera movement leaves the anchor comparison below threshold and is discarded as a near-duplicate, while genuine scene changes accumulate (slow pan) or jump (hard cut) past threshold and start a new keyframe. This reduced the landscape clip to 6 representative frame(s)."
+  },
+  "detection": {
+    "enabled": true,
+    "model": "yolov8n.pt",
+    "conf": 0.35
+  },
+  "furniture_inventory": {
+    "model": "facebook/sam3",
+    "conf": 0.5,
+    "vocabulary": [
+      "sofa",
+      "armchair",
+      "chair",
+      "table",
+      "bed",
+      "wardrobe",
+      "cabinet",
+      "lamp",
+      "chandelier",
+      "mirror",
+      "rug",
+      "curtain",
+      "potted plant",
+      "stool",
+      "television",
+      "refrigerator",
+      "kitchen island"
+    ],
+    "aggregation": "per label, max instance count seen in any single frame (conservative lower bound; avoids double-counting items visible in several frames)",
+    "items": {
+      "armchair": 4,
+      "cabinet": 2,
+      "chair": 12,
+      "chandelier": 1,
+      "lamp": 6,
+      "mirror": 1,
+      "potted plant": 4,
+      "rug": 5,
+      "sofa": 5,
+      "stool": 1,
+      "table": 5
+    }
+  },
+  "frames": [
+    {
+      "frame": "frame_001_0m00s.jpg",
+      "source_frame_index": 0,
+      "timestamp": "00:00:00",
+      "reason": "first_frame",
+      "distance_to_anchor": null,
+      "sharpness": 1215.83,
+      "detected_objects": [
+        "chair",
+        "dining table",
+        "potted plant"
+      ],
+      "annotated_frame": "annotated_frames/frame_001_0m00s.jpg",
+      "furniture": {
+        "armchair": 4,
+        "chair": 12,
+        "chandelier": 1,
+        "lamp": 6,
+        "mirror": 1,
+        "potted plant": 4,
+        "rug": 5,
+        "sofa": 5,
+        "table": 3
+      },
+      "furniture_frame": "furniture_frames/frame_001_0m00s.jpg"
+    },
+    {
+      "frame": "frame_002_0m05s.jpg",
+      "source_frame_index": 165,
+      "timestamp": "00:00:05",
+      "reason": "novelty",
+      "distance_to_anchor": 0.9328,
+      "sharpness": 1453.86,
+      "detected_objects": [
+        "chair",
+        "potted plant",
+        "refrigerator",
+        "vase"
+      ],
+      "annotated_frame": "annotated_frames/frame_002_0m05s.jpg",
+      "furniture": {
+        "armchair": 4,
+        "cabinet": 1,
+        "chair": 12,
+        "chandelier": 1,
+        "lamp": 6,
+        "mirror": 1,
+        "potted plant": 4,
+        "rug": 2,
+        "sofa": 4,
+        "stool": 1,
+        "table": 5
+      },
+      "furniture_frame": "furniture_frames/frame_002_0m05s.jpg"
+    },
+    {
+      "frame": "frame_003_0m07s.jpg",
+      "source_frame_index": 225,
+      "timestamp": "00:00:07",
+      "reason": "novelty",
+      "distance_to_anchor": 0.9123,
+      "sharpness": 1410.87,
+      "detected_objects": [
+        "bottle",
+        "bowl",
+        "chair",
+        "couch",
+        "dining table"
+      ],
+      "annotated_frame": "annotated_frames/frame_003_0m07s.jpg",
+      "furniture": {
+        "armchair": 4,
+        "cabinet": 1,
+        "chair": 9,
+        "chandelier": 1,
+        "lamp": 4,
+        "mirror": 1,
+        "potted plant": 3,
+        "rug": 2,
+        "sofa": 4,
+        "stool": 1,
+        "table": 4
+      },
+      "furniture_frame": "furniture_frames/frame_003_0m07s.jpg"
+    },
+    {
+      "frame": "frame_004_0m08s.jpg",
+      "source_frame_index": 240,
+      "timestamp": "00:00:08",
+      "reason": "novelty",
+      "distance_to_anchor": 0.8899,
+      "sharpness": 1283.24,
+      "detected_objects": [
+        "bowl",
+        "chair"
+      ],
+      "annotated_frame": "annotated_frames/frame_004_0m08s.jpg",
+      "furniture": {
+        "cabinet": 1,
+        "chair": 11,
+        "chandelier": 1,
+        "lamp": 4,
+        "mirror": 1,
+        "potted plant": 3,
+        "rug": 2,
+        "sofa": 5,
+        "stool": 1,
+        "table": 3
+      },
+      "furniture_frame": "furniture_frames/frame_004_0m08s.jpg"
+    },
+    {
+      "frame": "frame_005_0m09s.jpg",
+      "source_frame_index": 285,
+      "timestamp": "00:00:09",
+      "reason": "novelty",
+      "distance_to_anchor": 0.9004,
+      "sharpness": 987.63,
+      "detected_objects": [
+        "chair",
+        "dining table",
+        "vase"
+      ],
+      "annotated_frame": "annotated_frames/frame_005_0m09s.jpg",
+      "furniture": {
+        "cabinet": 1,
+        "chair": 12,
+        "chandelier": 1,
+        "lamp": 3,
+        "mirror": 1,
+        "potted plant": 3,
+        "rug": 1,
+        "stool": 1,
+        "table": 4
+      },
+      "furniture_frame": "furniture_frames/frame_005_0m09s.jpg"
+    },
+    {
+      "frame": "frame_006_0m10s.jpg",
+      "source_frame_index": 315,
+      "timestamp": "00:00:10",
+      "reason": "novelty",
+      "distance_to_anchor": 0.9085,
+      "sharpness": 826.79,
+      "detected_objects": [
+        "chair",
+        "vase"
+      ],
+      "annotated_frame": "annotated_frames/frame_006_0m10s.jpg",
+      "furniture": {
+        "cabinet": 2,
+        "chair": 9,
+        "chandelier": 1,
+        "lamp": 3,
+        "mirror": 1,
+        "potted plant": 1,
+        "table": 4
+      },
+      "furniture_frame": "furniture_frames/frame_006_0m10s.jpg"
+    }
+  ]
+}
