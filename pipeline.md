@@ -5,26 +5,51 @@ out. This document walks through **all nine stages** of that journey — what ea
 one does, why it exists, where it lives in the code, and the defaults that
 drive it (every default is defined once, in [`src/config.py`](src/config.py)).
 
-```mermaid
-flowchart TD
-    A(["video.mp4"]):::io --> S1["<b>1 · Configure</b><br/>CLI → frozen Config<br/><i>main.py · config.py</i>"]:::proc
-    S1 --> S2["<b>2 · Sample</b><br/>every Nth frame ≈ 2 fps<br/><i>video_io.py</i>"]:::proc
-    S2 --> S3["<b>3 · Proxy</b><br/>downscale to 256 px<br/><i>video_io.py</i>"]:::proc
-    S3 --> S4["<b>4 · Describe</b><br/>hash / embedding + sharpness + luma<br/><i>similarity.py</i>"]:::proc
-    S4 --> S5{"<b>5 · Select</b><br/>new scene?<br/><i>dedup.py</i>"}:::decision
-    S5 -->|"duplicate"| X["discard"]:::drop
-    S5 -->|"keep"| S6["<b>6 · Pick sharpest</b><br/>best of last 3 samples<br/><i>dedup.py</i>"]:::proc
-    S6 --> S7["<b>7 · Write frame</b><br/>full-res JPEG q95<br/><i>video_io.py</i>"]:::io
-    S7 --> S8A["<b>8a · Detect</b> (--detect)<br/>YOLOv8n boxes<br/><i>objects.py</i>"]:::proc
-    S7 --> S8B["<b>8b · Furniture</b> (--furniture)<br/>SAM 3 masks + inventory<br/><i>furniture.py</i>"]:::proc
-    S7 --> S9
-    S8A --> S9["<b>9 · Report</b><br/>summary.json / .md / INDEX.md<br/><i>report.py · index.py</i>"]:::io
-    S8B --> S9
-
-    classDef io fill:#F5E6C5,stroke:#B67A1F,stroke-width:1.5px,color:#3a2a08;
-    classDef proc fill:#DCE6F5,stroke:#3D6FAE,stroke-width:1.5px,color:#12233c;
-    classDef decision fill:#EDE7DB,stroke:#8A7B5C,stroke-width:1.5px,color:#33291a;
-    classDef drop fill:#EFDAD7,stroke:#A0524A,stroke-width:1.5px,color:#3d1512;
+```
+                     ┌─────────────────────────────┐
+                     │          video.mp4          │
+                     └──────────────┬──────────────┘
+                                    ▼
+  ┌───────────────────────────────────────────────────────────┐
+  │ 1 · CONFIGURE   CLI → frozen Config, seeded RNGs          │  main.py · config.py
+  └──────────────────────────────┬────────────────────────────┘
+                                 ▼
+  ┌───────────────────────────────────────────────────────────┐
+  │ 2 · SAMPLE      every Nth frame  (≈ 2 fps)                │  video_io.py
+  └──────────────────────────────┬────────────────────────────┘
+                                 ▼
+  ┌───────────────────────────────────────────────────────────┐
+  │ 3 · PROXY       downscale to 256 px for all analysis      │  video_io.py
+  └──────────────────────────────┬────────────────────────────┘
+                                 ▼
+  ┌───────────────────────────────────────────────────────────┐
+  │ 4 · DESCRIBE    hash / embedding + sharpness + luma       │  similarity.py
+  └──────────────────────────────┬────────────────────────────┘
+                                 ▼
+  ┌───────────────────────────────────────────────────────────┐
+  │ 5 · SELECT      new scene?  (anchor + hard-cut rule)      │  dedup.py
+  └────────┬─────────────────────────────────────┬────────────┘
+           │ duplicate                           │ keep
+           ▼                                     ▼
+       (discard)              ┌─────────────────────────────────┐
+                              │ 6 · PICK SHARPEST of last 3     │  dedup.py
+                              └────────────────┬────────────────┘
+                                               ▼
+                              ┌─────────────────────────────────┐
+                              │ 7 · WRITE full-res JPEG (q 95)  │  video_io.py
+                              └───────┬────────┬───────┬────────┘
+                          --detect    │        │       │    --furniture
+                          ┌───────────┘        │       └───────────┐
+                          ▼                    │                   ▼
+                   ┌─────────────┐             │            ┌─────────────┐
+                   │ 8a · YOLO   │             │            │ 8b · SAM 3  │
+                   │ objects.py  │             │            │furniture.py │
+                   └──────┬──────┘             │            └──────┬──────┘
+                          └────────────────────┼───────────────────┘
+                                               ▼
+                              ┌─────────────────────────────────┐
+                              │ 9 · REPORT  summary.json / .md  │  report.py · index.py
+                              └─────────────────────────────────┘
 ```
 
 Stages 1–7 form a **streaming pass** — one frame decoded at a time, constant
@@ -69,6 +94,15 @@ stride for very short clips so they still produce enough samples.
 Each sampled frame is downscaled (aspect preserved, `INTER_AREA`) so its long
 edge is **256 px**. Every measurement in stages 4–5 runs on this proxy:
 
+```
+   3840 × 2160 source                     455 × 256 proxy
+  ┌────────────────────────┐             ┌──────┐
+  │                        │             │      │   all hashing, matching,
+  │     full-res frame     │   ──────►   │      │   sharpness and luma run
+  │  (kept only for I/O)   │             └──────┘   on this small copy
+  └────────────────────────┘
+```
+
 - 4K, 1080p, portrait and landscape inputs all become comparable — thresholds
   are resolution- and orientation-invariant;
 - it is the single biggest speedup on 4K input.
@@ -89,15 +123,21 @@ Each proxy is reduced to a compact description with three ingredients:
 The *rep* depends on the backend chosen with `--method` — four are
 interchangeable behind one two-method protocol (`novelty()` / `hardcut()`):
 
-```mermaid
-flowchart TD
-    P{{"SimilarityBackend<br/>novelty() · hardcut()"}}:::decision
-    P --> H["<b>phash</b> · default<br/>64-bit DCT hash + HSV histogram<br/>distance = Hamming bits (0–64)"]:::proc
-    P --> I["<b>imagehash</b><br/>reference-library pHash<br/>cross-checks the hand-rolled hash"]:::proc
-    P --> O["<b>orb</b><br/>keypoint matching under motion<br/>distance = 1 − good-match ratio"]:::proc
-    P --> C["<b>clip</b><br/>ViT-B/32 embedding<br/>distance = cosine similarity"]:::proc
-    classDef proc fill:#DCE6F5,stroke:#3D6FAE,stroke-width:1.5px,color:#12233c;
-    classDef decision fill:#EDE7DB,stroke:#8A7B5C,stroke-width:1.5px,color:#33291a;
+```
+                 KeyframeSelector  (never sees pixels)
+                                │
+                   SimilarityBackend protocol
+                   novelty(rep, anchor) · hardcut(rep, prev)
+                                │
+      ┌───────────────┬─────────┴────────┬────────────────┐
+      ▼               ▼                  ▼                ▼
+ ┌──────────┐   ┌───────────┐      ┌──────────┐     ┌──────────┐
+ │  phash   │   │ imagehash │      │   orb    │     │   clip   │
+ │ default  │   │ reference │      │ keypoint │     │ semantic │
+ │ DCT hash │   │  library  │      │ matching │     │ ViT-B/32 │
+ │ + HSV    │   │ cross-    │      │ under    │     │ cosine   │
+ │ histogram│   │ check     │      │ motion   │     │ similarity│
+ └──────────┘   └───────────┘      └──────────┘     └──────────┘
 ```
 
 | Backend | Keep thresholds | Character |
@@ -129,23 +169,37 @@ where the whole scene changes in one step, which a slowly drifting anchor
 comparison could straddle. The full decision, in the exact branch order of
 [`KeyframeSelector.consider`](src/dedup.py):
 
-```mermaid
-flowchart TD
-    IN(["sampled frame<br/>(description only)"]):::io --> Q0{"anchor set yet?"}:::decision
-    Q0 -->|"no — first frame"| K1["KEEP · first_frame<br/>seeds the anchor; output never empty"]:::keep
-    Q0 -->|"yes"| Q1{"<b>novelty</b> — drifted from anchor?<br/>OR <b>hard cut</b> — jumped vs previous?"}:::decision
-    Q1 -->|"neither"| D1["discard — near-duplicate"]:::drop
-    Q1 -->|"either"| Q2{"≥ 0.5 s since last keep?<br/>(min_scene_gap debounce)"}:::decision
-    Q2 -->|"no"| D2["discard — one keep per transition"]:::drop
-    Q2 -->|"yes"| Q3{"well-exposed candidate in window?<br/>15 ≤ mean luma ≤ 245"}:::decision
-    Q3 -->|"none"| D3["discard — all black / blown out"]:::drop
-    Q3 -->|"≥ 1"| K2["KEEP · novelty / hard_cut"]:::keep
-    K1 --> AN[["the kept frame becomes<br/>the new anchor ↺"]]:::keep
-    K2 --> AN
-    classDef io fill:#F5E6C5,stroke:#B67A1F,stroke-width:1.5px,color:#3a2a08;
-    classDef decision fill:#EDE7DB,stroke:#8A7B5C,stroke-width:1.5px,color:#33291a;
-    classDef keep fill:#D9EAD3,stroke:#4E7A3A,stroke-width:1.5px,color:#1e3313;
-    classDef drop fill:#EFDAD7,stroke:#A0524A,stroke-width:1.5px,color:#3d1512;
+```
+              sampled frame (description only)
+                            │
+                            ▼
+                  ┌──────────────────┐    no — very first frame
+                  │ anchor set yet?  ├──────────────────────────►  KEEP · first_frame
+                  └────────┬─────────┘                             (seeds the anchor)
+                           │ yes
+                           ▼
+       ┌────────────────────────────────────────┐
+       │ NOVELTY   drifted from anchor?         │
+       │           e.g. pHash Hamming > 22      │  neither
+       │ HARD CUT  jumped vs previous frame?    ├──────────►  discard · near-duplicate
+       │           e.g. pHash Hamming > 26      │
+       └───────────────────┬────────────────────┘
+                           │ either
+                           ▼
+            ┌────────────────────────────┐    no
+            │ ≥ 0.5 s since last keep?   ├─────────────►  discard · debounce
+            └─────────────┬──────────────┘               (one keep per transition)
+                          │ yes
+                          ▼
+       ┌───────────────────────────────────────┐   none
+       │ well-exposed frame in last-3 window?  ├─────────►  discard · window all
+       │ 15 ≤ mean luma ≤ 245                  │            black / blown out
+       └───────────────────┬───────────────────┘
+                           │ ≥ 1
+                           ▼
+              KEEP · novelty / hard_cut
+              (the sharpest candidate is written
+               and becomes the new anchor ↺)
 ```
 
 Note the quality gate excludes bad frames from being *selected* but never
@@ -188,20 +242,30 @@ and both **degrade gracefully**: a missing package, missing weights, or a
 failed license check logs a warning and yields empty results instead of
 breaking the pipeline.
 
-```mermaid
-flowchart TD
-    K(["kept frame (full-res)"]):::keep --> D{"--detect?"}:::decision
-    D -->|"yes"| Y["YOLOv8n · COCO classes · conf ≥ 0.35"]:::proc
-    Y --> YA["annotated_frames/…jpg (boxes drawn)<br/>+ detected_objects[] in the report"]:::io
-    K --> F{"--furniture?"}:::decision
-    F -->|"yes"| S["SAM 3 concept segmentation<br/>44 prompts: 'sofa', 'chair', 'lamp', …"]:::proc
-    S --> N["cross-label NMS · mask IoU 0.5<br/>an armchair also matches 'chair' —<br/>keep the most confident mask per object"]:::proc
-    N --> NF["furniture_frames/…jpg (masks drawn)<br/>+ per-frame counts {chair: 4, …}"]:::io
-    N --> NI[["house inventory = per label,<br/>MAX count in any single frame<br/>(avoids double-counting across frames)"]]:::keep
-    classDef io fill:#F5E6C5,stroke:#B67A1F,stroke-width:1.5px,color:#3a2a08;
-    classDef proc fill:#DCE6F5,stroke:#3D6FAE,stroke-width:1.5px,color:#12233c;
-    classDef decision fill:#EDE7DB,stroke:#8A7B5C,stroke-width:1.5px,color:#33291a;
-    classDef keep fill:#D9EAD3,stroke:#4E7A3A,stroke-width:1.5px,color:#1e3313;
+```
+                        kept frame (full-res)
+                                 │
+         ┌───────────────────────┼───────────────────────┐
+         ▼                       ▼                       ▼
+  selected_frames/        --detect: YOLOv8n       --furniture: SAM 3
+  frame_003_0m12s.jpg     COCO · conf ≥ 0.35      44 concept prompts
+  (always)                       │                ("sofa", "chair", …)
+                                 ▼                       │
+                          annotated_frames/              ▼
+                          (boxes drawn) +         cross-label NMS · IoU 0.5
+                          detected_objects[]      an armchair also matches
+                                 │                "chair" — keep the most
+                                 │                confident mask per object
+                                 │                ┌──────┴───────┐
+                                 │                ▼              ▼
+                                 │      furniture_frames/   house inventory =
+                                 │      (masks drawn) +     per label, MAX count
+                                 │      per-frame counts    in any single frame
+                                 │      {chair: 4, …}       (no double-counting)
+                                 │                │              │
+                                 └────────────────┴──────┬───────┘
+                                                         ▼
+                                                  summary.json
 ```
 
 Practical notes: YOLO weights (`yolov8n.pt`) auto-download if missing; SAM 3
